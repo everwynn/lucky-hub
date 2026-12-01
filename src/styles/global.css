@@ -106,6 +106,28 @@ html:not([data-theme-mode]) .theme-icon-system {
     @apply bg-lucky-blue text-white;
     box-shadow: inset 0 -2px 6px var(--c-ball-shadow);
   }
+  /* 首页最新一期的主角位：比列表里的球大一档，外圈加同色柔光。
+     手机 40px + 4px 间距 = 304px，是 375px 屏卡片内不换行的上限；
+     320px 屏再降一档，让 6 个红球能整行成组，蓝球单独换行 */
+  .ball-lg {
+    @apply h-10 w-10 text-sm max-[359px]:h-9 max-[359px]:w-9 max-[359px]:text-xs sm:h-16 sm:w-16 sm:text-2xl;
+  }
+  .ball-lg.ball-red {
+    box-shadow: inset 0 -2px 6px var(--c-ball-shadow), 0 0 0 4px rgb(217 43 43 / 0.14);
+  }
+  .ball-lg.ball-blue {
+    box-shadow: inset 0 -2px 6px var(--c-ball-shadow), 0 0 0 4px rgb(29 111 208 / 0.14);
+  }
+  /* 首页 30 期表格里的迷你号：一行 7 个，手机 24px / 桌面 28px */
+  .mini-ball {
+    @apply inline-flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums text-white sm:h-7 sm:w-7 sm:text-[11px];
+  }
+  .mini-ball-red {
+    @apply bg-lucky-red;
+  }
+  .mini-ball-blue {
+    @apply bg-lucky-blue;
+  }
   .panel {
     @apply rounded-xl border border-line bg-panel p-4;
   }

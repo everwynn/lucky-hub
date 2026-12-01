@@ -18,14 +18,15 @@
 
 | 页面 | 内容 |
 |---|---|
-| 首页 `/` | 最新一期大号彩球、最近 30 期表格、数据截止期号与更新时间；抓取失败时顶部显示黄色提示条，数据超过 4 天未更新时同样提示（天数在浏览器端计算，不依赖构建时间） |
+| 首页 `/` | 最新一期大号彩球、下期开奖倒计时（北京时间，浏览器端计算）、最近 30 期号码球表格、数据截止期号与更新时间；抓取失败时顶部显示黄色提示条，数据超过 4 天未更新时同样提示（天数在浏览器端计算，不依赖构建时间） |
 | 生成号码 `/generate` | 两种模式选号、三档统计窗口、守号收藏、一键复制 |
-| 统计 `/analysis` | 红/蓝球频次、遗漏值、和值分布、奇偶/大小/三区组合、连号与上期重号/邻号分布、最近 30 期走势图（悬停整行整列高亮；点图或「放大」开弹窗，51 列一屏铺满；手机竖屏打开时内容直接按横屏排版并提示转屏，Android Chrome 还会尝试全屏 + 自动转屏）；窗口可切近 30 / 近 100 / 全部，每块都标注理论期望或口径说明 |
+| 统计 `/analysis` | 红/蓝球频次、遗漏值、和值分布、奇偶/大小/三区组合、连号与上期重号/邻号分布、最近 30 期走势图（悬停整行整列高亮，手机在放大弹窗里点击固定、再点取消；点图或「放大」开弹窗，51 列一屏铺满；手机竖屏打开时内容直接按横屏排版并提示转屏，Android Chrome 还会尝试全屏 + 自动转屏）；窗口可切近 30 / 近 100 / 全部，每块都标注理论期望或口径说明 |
 | 关于 `/about` | 数据来源、更新机制、最近一次抓取状态、免责声明；`npm run dev` 下额外显示「立即抓取」按钮 |
 
 其他细节：
 
 - **浅色 / 深色 / 跟随系统** 三档主题，切换时从按钮中心做圆形扩散动画；用户要求减少动效或浏览器不支持时自动降级为瞬时切换
+- 站点图标：`favicon.svg`（现代浏览器）+ `apple-touch-icon.png`（iOS 添加到主屏幕，由 `scripts/make-icons.mjs` 无依赖生成）
 - 号码球带 `aria-label`（如「红球 03」），触控区不小于 36px
 - 全站 `noindex`，`robots.txt` 返回 `Disallow: /`，不生成 sitemap
 - 守号保存在浏览器 `localStorage`（键 `lucky-hub:favorites`），上限 10 注
@@ -131,14 +132,18 @@ lucky-hub/
 │  ├─ normalize.mjs               官网响应 → Draw，按期号合并去重
 │  ├─ validate.mjs                数据校验规则
 │  ├─ sync-data.mjs               data/ → public/data/
+│  ├─ make-icons.mjs              生成 apple-touch-icon.png（无图像依赖，手工编码 PNG）
 │  └─ lib/{http,pages}.mjs        带重试的 HTTP 封装 / 翻页收集器
 ├─ src/
 │  ├─ components/{Generator.vue,Analysis.vue,FreqBars.vue,DistChart.vue,OmissionTable.vue,TrendGrid.vue,ThemeToggle.astro,LocalFetchPanel.astro}
 │  │                              Generator、Analysis 是 island；LocalFetchPanel 仅 dev 渲染
 │  ├─ layouts/BaseLayout.astro
-│  ├─ lib/{data,format,generate,loadDraws,stats,types}.ts
+│  ├─ lib/{data,format,generate,loadDraws,schedule,stats,types}.ts
 │  ├─ pages/{index,generate,analysis,about,404}.astro、robots.txt.ts
 │  └─ styles/global.css
+├─ public/
+│  ├─ favicon.svg                 站点图标
+│  └─ apple-touch-icon.png        iOS 主屏图标（生成物，已入库）
 ├─ tests/
 │  ├─ scripts/*.test.mjs          数据管道测试
 │  └─ lib/*.test.ts               格式化、选号与统计测试
@@ -162,7 +167,7 @@ npm run dev     # http://localhost:4321
 npm run build     # 产物在 dist/
 npm run preview   # 预览构建结果（需先 build，占用同一个 4321 端口）
 npm test          # 数据管道测试（17 例）
-npm run test:lib  # 格式化 + 选号测试（9 例）
+npm run test:lib  # 格式化、选号、统计与开奖日程测试（33 例）
 ```
 
 > Windows PowerShell 5.1 不支持 `&&`，请用分号 `;` 或分行执行。
@@ -258,6 +263,8 @@ permissions:
 | `tests/scripts/fetch.test.mjs` | URL 构造、错误原因拼接、health 状态写入与去重 |
 | `tests/lib/data.test.ts` | 号码格式化、UTC → 北京时间 |
 | `tests/lib/generate.test.ts` | 生成结果合法性、可复现、窗口统计、加权有效性 |
+| `tests/lib/stats.test.ts` | 频次 / 遗漏 / 和值 / 奇偶 / 大小 / 三区 / 连号 / 重号的计算与口径 |
+| `tests/lib/schedule.test.ts` | 下期开奖时刻的星期 / 跨月 / 跨年 / 整点边界与倒计时文案 |
 
 ---
 

@@ -27,6 +27,9 @@ const path = Astro.url.pathname.replace(base, '').replace(/\/$/, '') || '/';
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#f6f7f9" />
+    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
+    <!-- iOS 不认 SVG 图标，添加到主屏幕需要 PNG；由 scripts/make-icons.mjs 生成 -->
+    <link rel="apple-touch-icon" href={`${import.meta.env.BASE_URL}apple-touch-icon.png`} />
     <title>{title} · lucky-hub</title>
 
     <!-- 主题初始化：必须放在 body 之前、首帧之前执行，否则会先渲染一帧亮色再变暗（闪白）。

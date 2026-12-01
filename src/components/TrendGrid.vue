@@ -4,6 +4,8 @@
  * 不把相邻期连成折线：折线会暗示期与期之间存在连续性，与独立随机的事实相反。
  * 每个格子都画 1px 网格线：这一页的用法就是横向找号、纵向看期，没有网格线很容易读到相邻行。
  * 悬停时整行、整列同时高亮，帮助把视线锁在一条横带和一条竖带上。
+ * 触屏没有悬停：放大弹窗里点一下格子固定高亮，再点同一格取消；
+ * 卡片态保留「点哪都能放大」，两种点击不混淆。
  * 期号列 sticky 在左侧，横向滚动时保持可见。
  * 卡片只有 736px 宽，51 列必然放不下；expanded 模式改用 table-fixed 均分列宽铺满弹窗，
  * 让“想看某一期的蓝号得先左右滑”这件事不再发生。
@@ -24,22 +26,33 @@ const BLUE = Array.from({ length: 16 }, (_, i) => i + 1);
 
 const hoverRow = ref(-1); // -1 表示无悬停
 const hoverCol = ref(-1);
+/** 点击固定高亮：触屏没有 hover，固定后才能看清整行整列 */
+const pinned = ref(false);
 
 /** 事件委托：1500+ 单元格只绑一个监听器，靠 cellIndex / rowIndex 定位 */
 function onTableOver(e: MouseEvent) {
-  const cell = (e.target as HTMLElement).closest<HTMLTableCellElement>('td,th');
-  if (!cell) return;
-  const tr = cell.parentElement as HTMLTableRowElement;
-  // 表头行不产生行高亮；tbody 第一行 rowIndex 为 1，减一后与 rows 下标对齐
-  const row = tr.parentElement?.tagName === 'TBODY' ? tr.rowIndex - 1 : -1;
-  if (cell.cellIndex === hoverCol.value && row === hoverRow.value) return;
-  hoverCol.value = cell.cellIndex;
-  hoverRow.value = row;
+  // 已点击固定时，鼠标滑动不再改高亮
+  if (pinned.value) return;
+  const pos = cellPos(e);
+  if (!pos) return;
+  if (pos.row === hoverRow.value && pos.col === hoverCol.value) return;
+  hoverRow.value = pos.row;
+  hoverCol.value = pos.col;
 }
 
 function clearHover() {
+  if (pinned.value) return;
   hoverRow.value = -1;
   hoverCol.value = -1;
+}
+
+/** 从事件定位到行列；表头行返回 row = -1（只高亮列） */
+function cellPos(e: MouseEvent): { row: number; col: number } | null {
+  const cell = (e.target as HTMLElement).closest<HTMLTableCellElement>('td,th');
+  if (!cell) return null;
+  const tr = cell.parentElement as HTMLTableRowElement;
+  const row = tr.parentElement?.tagName === 'TBODY' ? tr.rowIndex - 1 : -1;
+  return { row, col: cell.cellIndex };
 }
 
 /** sticky 期号列必须保持不透明，所以自己决定底色；hover 用 line 色，亮暗两向都有足够对比 */
@@ -56,9 +69,24 @@ const headBg = (col: number) =>
 const cellH = computed(() => (props.expanded ? 'h-[clamp(16px,2.6vh,26px)]' : 'h-4'));
 const dotSize = computed(() => (props.expanded ? 'h-2 w-2' : 'h-1.5 w-1.5'));
 
-/** 点表格任意位置都能放大；放大态里不再嵌套触发 */
-function onTableClick() {
-  if (!props.expanded) emit('zoom');
+/** 卡片态点哪都是放大；放大态里点击切换固定高亮，再点同一格取消 */
+function onTableClick(e: MouseEvent) {
+  if (!props.expanded) {
+    emit('zoom');
+    return;
+  }
+  const pos = cellPos(e);
+  if (!pos) return;
+  const same = pinned.value && pos.row === hoverRow.value && pos.col === hoverCol.value;
+  if (same) {
+    pinned.value = false;
+    hoverRow.value = -1;
+    hoverCol.value = -1;
+    return;
+  }
+  pinned.value = true;
+  hoverRow.value = pos.row;
+  hoverCol.value = pos.col;
 }
 </script>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
   DEFAULT_WINDOW,
   generateTicket,
@@ -34,6 +34,9 @@ const favorites = ref<Favorite[]>([]);
 const loading = ref(true);
 const error = ref('');
 const copyText = ref('');
+/** 复制成功的短暂反馈，2 秒后复原；剪贴板不可用时改写 copyText 退回手动复制 */
+const copied = ref(false);
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 const hint = ref('');
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -87,6 +90,7 @@ function writeFavorites(list: Favorite[]) {
 function generate() {
   if (draws.value.length === 0) return;
   copyText.value = '';
+  copied.value = false;
   hint.value = '';
   const next = generateTicket(draws.value, { mode: mode.value, window: windowMode.value });
   history.value = [next, ...history.value].slice(0, 5);
@@ -128,11 +132,20 @@ async function copy(t: GeneratedTicket) {
   const text = `${t.red.map(pad).join(' ')} + ${pad(t.blue)}`;
   try {
     await navigator.clipboard.writeText(text);
-    copyText.value = text;
   } catch {
+    // 剪贴板不可用（非 HTTPS、权限被拒）时退回可手动选中的输入框
     copyText.value = text;
+    return;
   }
+  copyText.value = '';
+  copied.value = true;
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => {
+    copied.value = false;
+  }, 2000);
 }
+
+onBeforeUnmount(() => clearTimeout(copiedTimer));
 
 function selectAll(e: Event) {
   (e.target as HTMLInputElement).select();
@@ -194,7 +207,9 @@ function selectAll(e: Event) {
           <button class="btn-secondary flex-1" :class="isFaved ? 'border-lucky-red/60 text-lucky-red' : ''" @click="toggleFav">
             {{ isFaved ? '取消收藏' : '收藏这注' }}
           </button>
-          <button class="btn-secondary flex-1" @click="copy(current)">复制号码</button>
+          <button class="btn-secondary flex-1" :class="copied ? 'text-body' : ''" @click="copy(current)">
+            {{ copied ? '已复制' : '复制号码' }}
+          </button>
         </div>
 
         <p v-if="hint" class="mt-2 text-xs text-muted">{{ hint }}</p>
