@@ -128,10 +128,15 @@ html:not([data-theme-mode]) .theme-icon-system {
    与其等 API，不如先把内容按横屏排好：用户把手机横过来，
    画面正好转正，51 列一屏铺满，不用再左右滑。
 
+   是否触屏由组件用 maxTouchPoints 判断并挂 .zoom-rotate，不再看
+   pointer: coarse——部分安卓 WebView 会把它误报成 fine，
+   导致整条自动横屏链路静默失效。这里只留 orientation 做保险：
+   哪怕状态没及时更新，横屏时也不会转。
+
    写在 @layer 之外：同优先级下未分层规则会覆盖 Tailwind 工具类，
    这样 w-full / max-h-[94vh] / h-full 都会让位给这里的尺寸。
    ============================================================ */
-@media (orientation: portrait) and (pointer: coarse) {
+@media (orientation: portrait) {
   .zoom-rotate {
     position: fixed;
     left: 50%;
@@ -144,10 +149,5 @@ html:not([data-theme-mode]) .theme-icon-system {
     max-width: none;
     max-height: none;
     transform: translate(-50%, -50%) rotate(90deg);
-  }
-
-  /* 同一时间点，提示用户把设备转过来；转成横屏后媒体查询失效，提示自动消失 */
-  .zoom-tip {
-    display: block;
   }
 }
