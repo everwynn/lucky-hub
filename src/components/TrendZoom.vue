@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
       ref="panel"
       role="dialog"
       aria-modal="true"
-      aria-label="最近 30 期走势图，放大查看"
+      :aria-label="`最近 ${draws.length} 期走势图，放大查看`"
       class="flex w-full flex-col overflow-hidden bg-panel shadow-2xl"
       :class="[
         shouldRotate ? 'zoom-rotate' : '',
@@ -142,7 +142,7 @@ onBeforeUnmount(() => {
     >
       <div class="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
         <div class="min-w-0">
-          <h2 class="text-sm font-semibold">最近 30 期走势</h2>
+          <h2 class="text-sm font-semibold">最近 {{ draws.length }} 期走势</h2>
           <p class="mt-0.5 text-xs text-muted">每一期都是独立事件，点的位置不预示下一期。</p>
         </div>
         <button

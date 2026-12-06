@@ -122,7 +122,11 @@ const zoneOthers = computed(() =>
 );
 
 const omissions = computed(() => omissionStats(draws.value));
-const recent30 = computed(() => draws.value.slice(-30));
+
+/** 走势图显示期数：与上面的统计窗口相互独立，默认只看最近 30 期 */
+const TREND_OPTIONS = [30, 100] as const;
+const trendPeriods = ref<(typeof TREND_OPTIONS)[number]>(30);
+const trendDraws = computed(() => draws.value.slice(-trendPeriods.value));
 
 /**
  * 只负责开弹窗。全屏请求放在 TrendZoom 挂载时发，因为要全屏的元素就是弹窗自己，
@@ -162,7 +166,7 @@ const windowLabel = (w: WindowMode) => (w === 'all' ? '全部历史' : `近 ${w}
           </button>
         </div>
         <p class="mt-1 text-xs leading-5 text-muted">
-          窗口影响下面的频次、和值、形态与连号；遗漏与走势图固定口径，不随窗口变化。
+          窗口影响下面的频次、和值、形态与连号；遗漏按全部历史计算，走势图单独切换期数，都不随窗口变化。
           当前：{{ windowLabel(windowMode) }}。
         </p>
       </div>
@@ -266,8 +270,25 @@ const windowLabel = (w: WindowMode) => (w === 'all' ? '全部历史' : `近 ${w}
         caption="遗漏 30 期不等于“快出了”。每期独立随机，下期 6 个红球中含该号的概率仍是 6/33 ≈ 18%（蓝球 1/16 ≈ 6%）。"
       />
 
-      <TrendGrid :draws="recent30" @zoom="openZoom" />
-      <TrendZoom v-if="zoomOpen" :draws="recent30" @close="zoomOpen = false" />
+      <TrendGrid :draws="trendDraws" @zoom="openZoom">
+        <template #actions>
+          <div class="flex items-stretch rounded-lg border border-line bg-sunken p-0.5">
+            <button
+              v-for="n in TREND_OPTIONS"
+              :key="n"
+              type="button"
+              class="min-h-8 rounded-md px-2 text-xs transition"
+              :class="trendPeriods === n ? 'bg-elevated font-medium text-body' : 'text-muted'"
+              :aria-pressed="trendPeriods === n"
+              :aria-label="`显示最近 ${n} 期走势`"
+              @click="trendPeriods = n"
+            >
+              {{ n }}
+            </button>
+          </div>
+        </template>
+      </TrendGrid>
+      <TrendZoom v-if="zoomOpen" :draws="trendDraws" @close="zoomOpen = false" />
     </template>
   </div>
 </template>
